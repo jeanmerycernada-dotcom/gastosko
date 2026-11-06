@@ -1,6 +1,6 @@
 # GastosKo: Personal Budget Tracker
 
-**Developer:** Jean Mery Cernada (BSIT-3A) · **Users:** User, Admin
+**Developer:** Jean Mery Cernada (BSIT-3A) · **Users:** User, Admin  
 **Final pull request deadline:** Friday, December 4
 
 ---
@@ -23,7 +23,7 @@ To develop a personal budget tracker with monthly limits per category.
 - Key feature: amount spent vs budget per category for the current month, with categories over budget highlighted
 - Search or filter on the main list, with pagination once records pass 20
 
-**Main CRUD resources (minimum):** Categories, Transactions, Monthly budgets
+**Main CRUD resources (minimum):** Categories, Transactions, Monthly budgets  
 **Key feature beyond CRUD:** Amount spent vs budget per category for the current month, with categories over budget highlighted
 
 ## Who can do what
