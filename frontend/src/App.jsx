@@ -1,84 +1,38 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth.jsx'
+import Layout from './components/Layout.jsx'
+import Login from './pages/Login.jsx'
+import Dashboard from './pages/user/Dashboard.jsx'
+import Transactions from './pages/user/Transactions.jsx'
+import Budgets from './pages/user/Budgets.jsx'
+import Categories from './pages/Categories.jsx'
+import Users from './pages/admin/Users.jsx'
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
-
-const isStaging = window.location.hostname.includes('-dev.')
+// Sends people away from pages that are not for their role.
+// This is only for convenience: the real check is require_role() in the PHP API.
+function RequireRole({ role, children }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />
+  return children
+}
 
 export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  async function load() {
-    try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-  useEffect(() => { load() }, [])
-
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
+  const { user, loading } = useAuth()
+  if (loading) return <div className="boot"><span className="spinner" aria-label="Loading" /></div>
 
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
-
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
-
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace /> : <Login />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<RequireRole role="user"><Dashboard /></RequireRole>} />
+        <Route path="/transactions" element={<RequireRole role="user"><Transactions /></RequireRole>} />
+        <Route path="/budgets" element={<RequireRole role="user"><Budgets /></RequireRole>} />
+        <Route path="/categories" element={<RequireRole role="user"><Categories /></RequireRole>} />
+        <Route path="/admin" element={<RequireRole role="admin"><Categories /></RequireRole>} />
+        <Route path="/admin/users" element={<RequireRole role="admin"><Users /></RequireRole>} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
